@@ -16,12 +16,10 @@
 
 using SoulSplitter.Plugin.DependencyInjection;
 using SoulSplitter.Plugin.Resources;
-using SoulSplitter.Plugin.Ui.ViewModels;
 using SoulSplitter.Plugin.Utils;
 using SoulSplitter.SoulMemory.Abstractions;
 using SoulSplitter.SoulMemory.Enums;
 using System;
-using System.Linq;
 
 namespace SoulSplitter.Plugin.Ui.ViewModels.MainViewModel;
 
@@ -68,6 +66,7 @@ public partial class MainViewModel
         DropModType = SoulSplitter.SoulMemory.Games.DarkSouls1.DropModType.None;
         StartAutomatically = true;
         OverwriteIgtOnStart = false;
+        Ds1ResetInventoryIndices = true;
         FlagTrackerViewModel = new();
         Splits.Clear();
     }

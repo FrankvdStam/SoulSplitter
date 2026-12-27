@@ -57,6 +57,7 @@ public partial class MainViewModel
         nameof(MainViewModel.DropModType),
         nameof(MainViewModel.StartAutomatically),
         nameof(MainViewModel.OverwriteIgtOnStart),
+        nameof(MainViewModel.Ds1ResetInventoryIndices),
     };
 
     private static readonly Type[] ExtraTypes = [

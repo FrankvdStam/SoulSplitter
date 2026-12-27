@@ -75,6 +75,14 @@ namespace SoulSplitter.Plugin.Timer
             }
         }
 
+        private void ResetInventoryIndices()
+        {
+            if(_mainViewModel.Game is IDarkSouls1 darkSouls1 && _mainViewModel.Ds1ResetInventoryIndices)
+            {
+                darkSouls1.ResetInventoryIndices();
+            }
+        }
+
         /// <summary>
         /// Manually start the timer. Overwrites IGT to 0 if required by settings
         /// </summary>
@@ -87,6 +95,7 @@ namespace SoulSplitter.Plugin.Timer
             }
 
             LatchCurrentSaveSlot();
+            ResetInventoryIndices();
 
             _mainViewModel.Splits.ForEach(i =>
             {

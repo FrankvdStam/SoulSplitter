@@ -492,6 +492,10 @@
                         Content="Overwrite IGT with 0:00 when the timer starts (for NG+ saves/mortal journey)"
                         IsChecked="{Binding OverwriteIgtOnStart}"/>
 
+                    <CheckBox 
+                        Margin="5" 
+                        Content="DS1 reset inventory indices" 
+                        IsChecked="{Binding Ds1ResetInventoryIndices}"/>
                     <Separator/>
 
                     <Label Content="Dropmod settings"/>
