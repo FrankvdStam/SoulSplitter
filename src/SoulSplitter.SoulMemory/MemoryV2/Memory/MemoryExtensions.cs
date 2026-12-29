@@ -14,6 +14,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <http://www.gnu.org/licenses/>.
 
+
+using SoulSplitter.SoulMemory.MemoryV2.PointerTreeBuilder;
 using System;
 using System.Linq;
 using System.Text;
@@ -22,6 +24,24 @@ namespace SoulSplitter.SoulMemory.MemoryV2.Memory;
 
 public static class MemoryExtensions
 {
+
+    public static SoulSplitter.SoulMemory.Memory.TreeBuilder ConvertToV1TreeBuilder(this PointerTreeBuilder.PointerTreeBuilder pointerTreeBuilder)
+    {
+        var builder = new SoulSplitter.SoulMemory.Memory.TreeBuilder();
+        foreach (var node in pointerTreeBuilder.Tree)
+        {
+            if (node.PointerNodeType == PointerNodeType.RelativeScan)
+            {
+                builder.ScanRelative(node.Name, node.Pattern, node.AddressOffset, node.InstructionSize);
+            }
+            if (node.PointerNodeType == PointerNodeType.AbsoluteScan)
+            {
+                builder.ScanAbsolute(node.Name, node.Pattern, node.AddressOffset);
+            }
+        }
+        return builder;
+    }
+
     #region Pointers
 
     public static Pointer Pointer64(this IMemory memory, params long[] offsets)

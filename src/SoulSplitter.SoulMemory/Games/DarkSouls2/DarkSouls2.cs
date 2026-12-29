@@ -25,11 +25,8 @@ namespace SoulSplitter.SoulMemory.Games.DarkSouls2;
 
 public class DarkSouls2 : IDarkSouls2
 {
-    public int ReadInGameTimeMilliseconds() => 0;
-
-    public void WriteInGameTimeMilliseconds(int milliseconds)
-    {
-    }
+    public int ReadInGameTimeMilliseconds() => _darkSouls2?.ReadInGameTimeMilliseconds() ?? 0;
+    public void WriteInGameTimeMilliseconds(int milliseconds) => _darkSouls2?.WriteInGameTimeMilliseconds(milliseconds);   
 
     private IDarkSouls2? _darkSouls2;
     public Process? GetProcess() => _darkSouls2?.GetProcess();

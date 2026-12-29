@@ -33,7 +33,7 @@ default-features = false
 features = ["x86"]
 
 [dependencies.windows]
-version = "0.61.3"
+version = "0.101.0"
 features = [
     "Win32_Storage_FileSystem",
     "Win32_Foundation",
@@ -47,6 +47,7 @@ features = [
     "Win32_System_SystemInformation",
     "Win32_Security",
     "Win32_UI_Input_XboxController",
+    "Win32_System_Performance_HardwareCounterProfiling"
 ]
 
 [build-dependencies]

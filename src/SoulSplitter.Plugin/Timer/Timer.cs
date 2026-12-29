@@ -88,20 +88,24 @@ namespace SoulSplitter.Plugin.Timer
         /// </summary>
         public void Start()
         {
-            _isRunning = true;
-            if (_mainViewModel.OverwriteIgtOnStart)
+            //start is called more than once.
+            if(!_isRunning)
             {
-                _mainViewModel.Game!.WriteInGameTimeMilliseconds(0);
-            }
+                _isRunning = true;
+                if (_mainViewModel.OverwriteIgtOnStart)
+                {
+                    _mainViewModel.Game!.WriteInGameTimeMilliseconds(0);
+                }
 
-            LatchCurrentSaveSlot();
-            ResetInventoryIndices();
+                LatchCurrentSaveSlot();
+                ResetInventoryIndices();
 
-            _mainViewModel.Splits.ForEach(i =>
-            {
-                i.IsSplitConditionMet = false;
-                i.IsDisabled = false;
-            });
+                _mainViewModel.Splits.ForEach(i =>
+                {
+                    i.IsSplitConditionMet = false;
+                    i.IsDisabled = false;
+                });            }
+            
         }
 
         /// <summary>
