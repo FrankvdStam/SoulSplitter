@@ -135,7 +135,14 @@ public partial class MainViewModel
         set => SetField(ref _overwriteIgtOnStart, value);
     }
     private bool _overwriteIgtOnStart;
-    
+
+    public bool Ds1ResetInventoryIndices
+    {
+        get => _ds1ResetInventoryIndices;
+        set => SetField(ref _ds1ResetInventoryIndices, value);
+    }
+    private bool _ds1ResetInventoryIndices = true;
+
     public DropModType DropModType
     {
         get => _dropModType;

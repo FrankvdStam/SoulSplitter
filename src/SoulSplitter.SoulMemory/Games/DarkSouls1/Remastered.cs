@@ -70,6 +70,7 @@ public class Remastered : IDarkSouls1
     private int? _steamId3;
     private bool? _isJapanese;
     private List<ItemLotParam> _itemLotParams = [];
+    private List<NpcParam> _npcParams = [];
     private List<TextTableEntry> _weaponDescriptionsTable = [];
 
     private long _playerCtrlOffset = 0x68;
@@ -223,7 +224,16 @@ public class Remastered : IDarkSouls1
         return treeBuilder;
     }
     #endregion
-    
+
+    public int ReadAttribute(Enum attribute)
+    {
+        if (attribute is Attribute ds1Attribute)
+        {
+            return GetAttribute(ds1Attribute);
+        }
+        return -1;
+    }
+
     public int GetAttribute(Attribute attribute) => _playerGameData.ReadInt32(0x8 + (long)attribute);
 
     public int ReadInGameTimeMilliseconds() => _gameDataMan.ReadInt32(0xa4);
@@ -237,6 +247,8 @@ public class Remastered : IDarkSouls1
     public Vector3f GetPlayerPosition() => new(_playerPos.ReadFloat(0x10), _playerPos.ReadFloat(0x14), _playerPos.ReadFloat(0x18));
 
     public int GetPlayerHealth() => _playerIns.ReadInt32(0x3e8);
+
+    public bool IsLoading() => !IsPlayerLoaded();
 
     public bool IsPlayerLoaded() => !_playerIns.IsNullPtr();
 
@@ -537,6 +549,19 @@ public class Remastered : IDarkSouls1
 
         var itemLotParam = _itemLotParams.Find(i => i.Id == rowId);
         accessor(itemLotParam);
+    }
+
+    public void WriteNpcParam(int rowId, Action<NpcParam> accessor)
+    {
+        if (!_npcParams.Any())
+        {
+            var paramResCap = _soloParamMan.CreatePointerFromAddress(0x2b8);
+            var headerStart = paramResCap.CreatePointerFromAddress(0x20);
+            _npcParams = ParamReader.ReadParam<NpcParam>(headerStart);
+        }
+
+        var npcParam = _npcParams.Find(i => i.Id == rowId);
+        accessor(npcParam);
     }
 
     public void WriteWeaponDescription(uint weaponId, string description)

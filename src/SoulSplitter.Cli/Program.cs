@@ -41,6 +41,7 @@ using SoulSplitter.Plugin.Ui.ViewModels;
 using SoulSplitter.SoulMemory;
 using SoulSplitter.SoulMemory.Games.Nightreign;
 using SoulSplitter.soulmemory_rs;
+using SoulSplitter.SoulMemory.Games.DarkSouls2;
 
 #pragma warning disable CS0162
 
@@ -51,6 +52,12 @@ namespace SoulSplitter.cli
         [STAThread]
         private static void Main(string[] args)
         {
+            GameLoop<DarkSouls2>((g) =>
+            {
+                Console.WriteLine(g.ReadInGameTimeMilliseconds());
+                var kills = g.GetBossKillCount(SoulMemory.Games.DarkSouls2.Boss.TheLastGiant);
+            });
+
             TestUi();
             return;
             GameLoop<DarkSouls1>((g) =>

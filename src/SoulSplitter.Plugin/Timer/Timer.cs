@@ -75,24 +75,37 @@ namespace SoulSplitter.Plugin.Timer
             }
         }
 
+        private void ResetInventoryIndices()
+        {
+            if(_mainViewModel.Game is IDarkSouls1 darkSouls1 && _mainViewModel.Ds1ResetInventoryIndices)
+            {
+                darkSouls1.ResetInventoryIndices();
+            }
+        }
+
         /// <summary>
         /// Manually start the timer. Overwrites IGT to 0 if required by settings
         /// </summary>
         public void Start()
         {
-            _isRunning = true;
-            if (_mainViewModel.OverwriteIgtOnStart)
+            //start is called more than once.
+            if(!_isRunning)
             {
-                _mainViewModel.Game!.WriteInGameTimeMilliseconds(0);
-            }
+                _isRunning = true;
+                if (_mainViewModel.OverwriteIgtOnStart)
+                {
+                    _mainViewModel.Game!.WriteInGameTimeMilliseconds(0);
+                }
 
-            LatchCurrentSaveSlot();
+                LatchCurrentSaveSlot();
+                ResetInventoryIndices();
 
-            _mainViewModel.Splits.ForEach(i =>
-            {
-                i.IsSplitConditionMet = false;
-                i.IsDisabled = false;
-            });
+                _mainViewModel.Splits.ForEach(i =>
+                {
+                    i.IsSplitConditionMet = false;
+                    i.IsDisabled = false;
+                });            }
+            
         }
 
         /// <summary>
@@ -340,19 +353,27 @@ namespace SoulSplitter.Plugin.Timer
             {
                 default:
                 case SplitType.DarkSouls1Item:
+                    if(_mainViewModel.Game is DarkSouls1 ds1Item && split is SoulMemory.Games.DarkSouls1.ItemType itemType)
+                    {
+                        var inventory = ds1Item.GetInventory();
+                        return inventory.Any(i => i.ItemType == itemType);
+                    }
+                    throw new ArgumentException($"SplitType {SplitType.DarkSouls1Item} while game is {_mainViewModel.Game?.GetType()} and split is {split.GetType()}");
+
                 case SplitType.DarkSouls1Bonfire:
+                    if (_mainViewModel.Game is DarkSouls1 ds1Bonfire && split is DarkSouls1BonfireViewModel darkSouls1BonfireViewModel)
+                    {
+                        return ds1Bonfire.GetBonfireState(darkSouls1BonfireViewModel.Bonfire) >= darkSouls1BonfireViewModel.BonfireState;
+                    }
                     throw new ArgumentException($"Unsupported split type {splitType}.");
 
                 case SplitType.Boss:
                 case SplitType.Bonfire:
                 case SplitType.ItemPickup:
                 case SplitType.KnownFlag:
+                case SplitType.Flag:
                     var eventFlag = (uint)split;
                     return _mainViewModel.Game!.ReadEventFlag(eventFlag);
-
-                case SplitType.Flag:
-                    uint flag = (uint)split;
-                    return _mainViewModel.Game!.ReadEventFlag(flag);
 
                 case SplitType.Attribute:
                     if (_mainViewModel.Game is not IReadAttribute readAttribute)

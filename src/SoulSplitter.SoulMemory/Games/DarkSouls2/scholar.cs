@@ -14,74 +14,119 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <http://www.gnu.org/licenses/>.
 
+using SoulSplitter.SoulMemory.Abstractions.Games;
+using SoulSplitter.SoulMemory.MemoryV2.Memory;
+using SoulSplitter.SoulMemory.MemoryV2.PointerTreeBuilder;
+using SoulSplitter.SoulMemory.MemoryV2.Process;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using SoulSplitter.SoulMemory.Abstractions.Games;
-using SoulSplitter.SoulMemory.Memory;
 
 namespace SoulSplitter.SoulMemory.Games.DarkSouls2;
 
 internal class Scholar : IDarkSouls2
 {
-    private Process? _process;
-    private readonly Pointer _eventFlagManager = new();
-    private readonly Pointer _position         = new();
-    private readonly Pointer _loadState        = new();
-    private readonly Pointer _bossCounters     = new();
-    private readonly Pointer _attributes       = new();
+    private readonly IProcessHook _process;
+    private readonly Pointer _eventFlagManager;
+    private readonly Pointer _position;
+    private readonly Pointer _loadState;
+    private readonly Pointer _bossCounters;
+    private readonly Pointer _attributes;
+    private readonly Pointer _igt;
 
-    #region Refresh/init/reset ================================================================================================================================
-    public Process? GetProcess() => _process;
-    public ResultErr<RefreshError> TryRefresh() => MemoryScanner.TryRefresh(ref _process, "darksoulsii", InitPointers, ResetPointers);
-    public int ReadInGameTimeMilliseconds() => 0;
-
-    public void WriteInGameTimeMilliseconds(int milliseconds)
+    public Scholar(IProcessHook? processHook = null)
     {
-    }
+        _process = processHook ?? new ProcessHook("darksoulsii");
 
-    public TreeBuilder GetTreeBuilder()
-    {
-        var treeBuilder = new TreeBuilder();
-        treeBuilder
+        _eventFlagManager = new Pointer(_process);
+        _position = new Pointer(_process);
+        _loadState = new Pointer(_process);
+        _bossCounters = new Pointer(_process);
+        _attributes = new Pointer(_process);
+        _igt = new Pointer(_process);
+
+        _process.PointerTreeBuilder        
             .ScanRelative("GameManagerImp", "48 8b 35 ? ? ? ? 48 8b e9 48 85 f6", 3, 7)
                 .AddPointer(_eventFlagManager, 0, 0x70, 0x20)
                 .AddPointer(_position, 0, 0xd0, 0x100)
                 .AddPointer(_bossCounters, 0, 0x70, 0x28, 0x20, 0x8)
                 .AddPointer(_attributes, 0, 0xd0, 0x490);
 
-        treeBuilder
+        _process.PointerTreeBuilder
             .ScanRelative("LoadState", "48 89 05 ? ? ? ? b0 01 48 83 c4 28", 3, 7)
                 .AddPointer(_loadState, 0x0);
 
-        //.CreatePointer(out AiManager, 0x28)
-        //.CreatePointer(out rightHandWeaponMultiplier, 0xd0, 0x378, 0x28, 0x158)
-        //.CreatePointer(out LeftHandWeaponMultiplier, 0xd0, 0x378, 0x28, 0x80)
+        _process.Hooked += () =>
+        {
+            var injectResult = soulmods.Soulmods.Inject(GetProcess()!);
+          
+            if (injectResult.IsErr)
+            {
+                return Result.Err(new RefreshError(RefreshErrorReason.ModLoadFailed, "soulmods injection failed"));
+            }
 
-        return treeBuilder;
+            _igt.AbsoluteOffset = injectResult.Unwrap()["DS2_MODDED_IGT_MILLIS"];            
+            return Result.Ok();
+        };
     }
+
+
+    #region Refresh/init/reset ================================================================================================================================
+    public Process? GetProcess() => _process.ProcessWrapper.GetProcess();
+    public ResultErr<RefreshError> TryRefresh() => _process.TryRefresh();
+    public int ReadInGameTimeMilliseconds() => _igt.ReadInt32(0);
+    public void WriteInGameTimeMilliseconds(int milliseconds) => _igt.WriteInt32(0, milliseconds);
+
+    public SoulSplitter.SoulMemory.Memory.TreeBuilder GetTreeBuilder() => _process.PointerTreeBuilder.ConvertToV1TreeBuilder();
+    //{
+    //    var treeBuilder = new TreeBuilder();
+    //    treeBuilder
+    //        .ScanRelative("GameManagerImp", "48 8b 35 ? ? ? ? 48 8b e9 48 85 f6", 3, 7)
+    //            .AddPointer(_eventFlagManager, 0, 0x70, 0x20)
+    //            .AddPointer(_position, 0, 0xd0, 0x100)
+    //            .AddPointer(_bossCounters, 0, 0x70, 0x28, 0x20, 0x8)
+    //            .AddPointer(_attributes, 0, 0xd0, 0x490);
+    //
+    //    treeBuilder
+    //        .ScanRelative("LoadState", "48 89 05 ? ? ? ? b0 01 48 83 c4 28", 3, 7)
+    //            .AddPointer(_loadState, 0x0);
+    //
+    //    //.CreatePointer(out AiManager, 0x28)
+    //    //.CreatePointer(out rightHandWeaponMultiplier, 0xd0, 0x378, 0x28, 0x158)
+    //    //.CreatePointer(out LeftHandWeaponMultiplier, 0xd0, 0x378, 0x28, 0x80)
+    //
+    //    return treeBuilder;
+    //}
     
-    private ResultErr<RefreshError> InitPointers()
-    {
-        try
-        {
-            var treeBuilder = GetTreeBuilder();
-            return MemoryScanner.TryResolvePointers(treeBuilder, _process);
-        }
-        catch (Exception e)
-        {
-            return RefreshError.FromException(e);
-        }
-    }
-    
-    private void ResetPointers()
-    {
-        _eventFlagManager.Clear();
-        _position.Clear();
-        _loadState.Clear();
-        _bossCounters.Clear();
-        _attributes.Clear();
-    }
+    //private ResultErr<RefreshError> InitPointers()
+    //{
+    //    try
+    //    {
+    //        var injectResult = soulmods.Soulmods.Inject(_process!);
+    //        //DS2_MODDED_IGT_MILLIS
+    //        if (injectResult.IsErr)
+    //        {
+    //            ResetPointers();
+    //            return Result.Err(new RefreshError(RefreshErrorReason.ModLoadFailed, "soulmods injection failed"));
+    //        }
+    //
+    //        var treeBuilder = GetTreeBuilder();
+    //        return MemoryScanner.TryResolvePointers(treeBuilder, _process);
+    //    }
+    //    catch (Exception e)
+    //    {
+    //        return RefreshError.FromException(e);
+    //    }
+    //}
+    //
+    //private void ResetPointers()
+    //{
+    //    _eventFlagManager.Clear();
+    //    _position.Clear();
+    //    _loadState.Clear();
+    //    _bossCounters.Clear();
+    //    _attributes.Clear();
+    //}
 
     #endregion
     
@@ -115,7 +160,7 @@ internal class Scholar : IDarkSouls2
         }
         else
         {
-            var bytes = _attributes.ReadBytes(2, offset);
+            var bytes = _attributes.ReadBytes(offset, 2);
             return (int)BitConverter.ToInt16(bytes, 0);
         }
     }
@@ -130,11 +175,11 @@ internal class Scholar : IDarkSouls2
         var r8d = eventCategory - uVar1;
 
         var offset = r8d * 0x8 + 0x20;
-        var vector = _eventFlagManager.CreatePointerFromAddress(offset);
+        var vector = _eventFlagManager.Pointer64(offset);
 
         for (var i = 0; i < 100; i++) //Replaced infinite while with for loop, in case some memes occur and the function never returns
         {
-            if (vector.IsNullPtr())
+            if (vector.ResolveOffsets() == 0)
             {
                 return false;
                 //TODO: fix this. Should be (uVar1 * 0x1f >> 8) << 8
@@ -145,14 +190,14 @@ internal class Scholar : IDarkSouls2
                 var category2 = eventFlagId % 10000 >> 3;
                 if (category2 < vector.ReadInt32(0x8))
                 {
-                    var ptr = vector.CreatePointerFromAddress(0x0);
+                    var ptr = vector.Pointer64(0x0);
                     var shift = (int)(0x7 - eventFlagId % 10000 & 0x7);
                     var shifted = 0x1 << shift;
                     var flagBit = ptr.ReadByte(category2);
                     return flagBit == shifted;
                 }
             }
-            vector = vector.CreatePointerFromAddress(0x10);
+            vector = vector.Pointer64(0x10);
         }
 
         return false;

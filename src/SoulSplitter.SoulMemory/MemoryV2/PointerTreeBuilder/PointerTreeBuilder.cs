@@ -81,7 +81,7 @@ public class PointerTreeBuilder
                     {
                         foreach (var p in node.Pointers)
                         {
-                            var temp = node.Offsets.ToList();
+                            var temp = p.Offsets.ToList();
                             temp.Insert(0, scanResult);
                             var offsets = temp.ToArray();
 

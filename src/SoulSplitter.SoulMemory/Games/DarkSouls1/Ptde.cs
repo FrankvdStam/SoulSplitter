@@ -64,6 +64,7 @@ public class Ptde : IDarkSouls1
     private readonly Pointer _msgMan = new();
     private readonly Pointer _loadingScreenItems = new();
     private List<ItemLotParam> _itemLotParams = [];
+    private List<NpcParam> _npcParams = [];
     private List<TextTableEntry> _weaponDescriptionsTable = [];
 
     public Process? GetProcess() => _process;
@@ -157,11 +158,19 @@ public class Ptde : IDarkSouls1
             return RefreshError.FromException(e);
         }
     }
-    
-    #endregion
-    
-    public int GetAttribute(Attribute attribute) => _playerGameData.ReadInt32((long)attribute);
 
+    #endregion
+
+    public int ReadAttribute(Enum attribute)
+    {
+        if (attribute is Attribute ds1Attribute)
+        {
+            return GetAttribute(ds1Attribute);
+        }
+        return -1;
+    }
+    public int GetAttribute(Attribute attribute) => _playerGameData.ReadInt32((long)attribute);
+    
     public int ReadInGameTimeMilliseconds() => _gameDataMan.ReadInt32(0x68);
     public void WriteInGameTimeMilliseconds(int milliseconds) => _gameDataMan.WriteInt32(0x68, milliseconds);
 
@@ -172,6 +181,8 @@ public class Ptde : IDarkSouls1
     public Vector3f GetPlayerPosition() => new(_playerIns.ReadFloat(0xc50), _playerIns.ReadFloat(0xC58), _playerIns.ReadFloat(0xC54));
 
     public int GetPlayerHealth() => _playerIns.ReadInt32(0x2d4) ;
+
+    public bool IsLoading() => !IsPlayerLoaded();
 
     public bool IsPlayerLoaded() => !_playerIns.IsNullPtr();
 
@@ -378,6 +389,19 @@ public class Ptde : IDarkSouls1
 
         var itemLotParam = _itemLotParams.Find(i => i.Id == rowId);
         accessor(itemLotParam);
+    }
+
+    public void WriteNpcParam(int rowId, Action<NpcParam> accessor)
+    {
+        if (!_npcParams.Any())
+        {
+            var paramResCap = _soloParamMan.CreatePointerFromAddress(0x2b8);
+            var headerStart = paramResCap.CreatePointerFromAddress(0x20);
+            _npcParams = ParamReader.ReadParam<NpcParam>(headerStart);
+        }
+
+        var npcParam = _npcParams.Find(i => i.Id == rowId);
+        accessor(npcParam);
     }
 
     public void WriteWeaponDescription(uint weaponId, string description)
